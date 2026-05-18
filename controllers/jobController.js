@@ -3,7 +3,12 @@ const Job = require("../models/jobModel");
 // Get all jobs
 exports.getAllJobs = async (req, res) => {
   try {
-    const jobs = await Job.find().sort({ createdAt: -1 });
+    const jobs = await Job.find({
+      $or: [
+        { expiresAt: null },
+        { expiresAt: { $gt: new Date() } }
+      ]
+    }).sort({ createdAt: -1 });
     res.json({ success: true, count: jobs.length, data: jobs });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -23,7 +28,13 @@ exports.createJob = async (req, res) => {
 // Get single job
 exports.getJobById = async (req, res) => {
   try {
-    const job = await Job.findById(req.params.id);
+    const job = await Job.findOne({
+      _id: req.params.id,
+      $or: [
+        { expiresAt: null },
+        { expiresAt: { $gt: new Date() } }
+      ]
+    });
     if (!job) return res.status(404).json({ success: false, message: "Job not found" });
     res.json({ success: true, data: job });
   } catch (error) {
@@ -59,16 +70,23 @@ exports.deleteJob = async (req, res) => {
 // Get dashboard stats
 exports.getStats = async (req, res) => {
   try {
-    const totalJobs = await Job.countDocuments();
-    const activeJobs = await Job.countDocuments({ isActive: true });
-    const urgentJobs = await Job.countDocuments({ isUrgent: true });
+    const filter = {
+      $or: [
+        { expiresAt: null },
+        { expiresAt: { $gt: new Date() } }
+      ]
+    };
+    
+    const totalJobs = await Job.countDocuments(filter);
+    const activeJobs = await Job.countDocuments({ ...filter, isActive: true });
+    const urgentJobs = await Job.countDocuments({ ...filter, isUrgent: true });
     
     // Calculate total openings
-    const jobs = await Job.find();
+    const jobs = await Job.find(filter);
     const totalOpenings = jobs.reduce((acc, job) => acc + (job.openings || 0), 0);
     
     // Get recent jobs (last 5)
-    const recentJobs = await Job.find().sort({ createdAt: -1 }).limit(5);
+    const recentJobs = await Job.find(filter).sort({ createdAt: -1 }).limit(5);
 
     res.json({
       success: true,
@@ -88,7 +106,13 @@ exports.getStats = async (req, res) => {
 // Get job by slug
 exports.getJobBySlug = async (req, res) => {
   try {
-    const job = await Job.findOne({ slug: req.params.slug });
+    const job = await Job.findOne({
+      slug: req.params.slug,
+      $or: [
+        { expiresAt: null },
+        { expiresAt: { $gt: new Date() } }
+      ]
+    });
     if (!job) return res.status(404).json({ success: false, message: "Job not found" });
     res.json({ success: true, data: job });
   } catch (error) {

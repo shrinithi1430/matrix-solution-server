@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const path = require("path");
 require("dotenv").config();
+const startCron = require("./utils/cron");
 
 const app = express();
 
@@ -32,6 +33,7 @@ mongoose
   })
   .then(() => {
     console.log("MongoDB connected");
+    startCron();
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });

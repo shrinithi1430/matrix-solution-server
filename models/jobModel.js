@@ -26,7 +26,8 @@ const jobSchema = new mongoose.Schema({
   description: String,
   
   status: { type: String, default: 'Published' },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  expiresAt: { type: Date }
 });
 
 module.exports = mongoose.model("Job", jobSchema);
